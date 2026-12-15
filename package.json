@@ -1,0 +1,33 @@
+{
+  "name": "leadloop-crm-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "schema:sync": "node scripts/sync-schema.mjs",
+    "predev": "npm run schema:sync",
+    "dev": "next dev",
+    "prebuild": "npm run schema:sync",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/chatbot.test.ts",
+    "pretest:e2e": "npm run schema:sync",
+    "test:e2e": "tsx scripts/e2e.ts",
+    "db:init": "tsx scripts/init-db.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "next": "16.5.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}
