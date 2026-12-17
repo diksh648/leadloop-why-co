@@ -100,6 +100,22 @@ export default function ChatWidget() {
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [messages, sending, error]);
 
+  // Start over with a new sender id, so the next message creates a new lead.
+  function startNewChat() {
+    if (sending) return;
+    const id = createSenderId();
+    try {
+      window.localStorage.setItem(SENDER_KEY, id);
+    } catch {
+      // Ignore storage errors.
+    }
+    setSenderId(id);
+    setMessages([]);
+    setStage(null);
+    setInput('');
+    setError(null);
+  }
+
   function handleNameChange(value: string) {
     setName(value);
     try {
@@ -183,6 +199,28 @@ export default function ChatWidget() {
             Online · replies instantly
           </div>
         </div>
+        <button
+          type="button"
+          onClick={startNewChat}
+          disabled={sending || !senderId}
+          title="Clear this chat and start a new lead"
+          style={{
+            flex: 'none',
+            padding: '6px 10px',
+            border: '1px solid var(--line)',
+            borderRadius: 999,
+            background: 'rgba(255, 253, 248, 0.8)',
+            color: 'var(--ink-2)',
+            fontFamily: 'inherit',
+            fontSize: '0.7rem',
+            fontWeight: 650,
+            lineHeight: 1,
+            cursor: sending || !senderId ? 'not-allowed' : 'pointer',
+            opacity: sending || !senderId ? 0.5 : 1,
+          }}
+        >
+          New chat
+        </button>
         <span className="chat-head-chip">Live bot</span>
       </header>
 

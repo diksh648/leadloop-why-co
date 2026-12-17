@@ -165,6 +165,86 @@ test('contact after booking keeps Booked and keeps the saved booking', () => {
   assert.match(decision.reply, /anything you'd like us to prepare/);
 });
 
+test('a Booked lead who sends "hi" keeps the booking and gets a short greeting', () => {
+  const booking = {
+    stage: 'Booked' as const,
+    bookingTime: '2026-12-16T10:30:00.000Z',
+    bookingLink: LINK,
+    bookingDetails: 'Zoom call — Wed, 16 Dec 2026 at 4:00 PM IST',
+    messageCount: 5,
+  };
+  const decision = decideReply({
+    message: 'hi',
+    existing: existing(booking),
+    name: null,
+    bookingLink: LINK,
+    now: NOW,
+  });
+  assert.equal(decision.stage, 'Booked');
+  assert.equal(decision.intent, 'booked_followup');
+  assert.deepEqual(decision.booking, {
+    time: booking.bookingTime,
+    link: LINK,
+    details: booking.bookingDetails,
+  });
+  assert.match(decision.reply, /^Hi! Thanks for your message\./);
+  assert.match(decision.reply, /Your booking is still: Zoom call — Wed, 16 Dec 2026 at 4:00 PM IST\./);
+  assert.ok(decision.reply.includes(LINK));
+  assert.ok(!decision.reply.includes("You're all set"));
+});
+
+test('a Booked lead who shares a new need stays Booked and replies about it', () => {
+  const booking = {
+    stage: 'Booked' as const,
+    bookingTime: '2026-12-16T10:30:00.000Z',
+    bookingLink: LINK,
+    bookingDetails: 'Zoom call — Wed, 16 Dec 2026 at 4:00 PM IST',
+    messageCount: 5,
+  };
+  const decision = decideReply({
+    message: 'i need a 3BHK in Pune',
+    existing: existing(booking),
+    name: null,
+    bookingLink: LINK,
+    now: NOW,
+  });
+  assert.equal(decision.stage, 'Booked');
+  assert.equal(decision.intent, 'booked_followup');
+  assert.deepEqual(decision.booking, {
+    time: booking.bookingTime,
+    link: LINK,
+    details: booking.bookingDetails,
+  });
+  assert.match(decision.reply, /Thanks for the update\. I've noted that for your team\./);
+  assert.match(decision.reply, /Your booking is still: Zoom call — Wed, 16 Dec 2026 at 4:00 PM IST\./);
+  assert.ok(decision.reply.includes(LINK));
+  assert.match(decision.reply, /need anything else for it/);
+  assert.ok(!decision.reply.includes("You're all set"));
+});
+
+test('a new booking request from a Booked lead updates the time', () => {
+  const booking = {
+    stage: 'Booked' as const,
+    bookingTime: '2026-12-16T10:30:00.000Z',
+    bookingLink: LINK,
+    bookingDetails: 'Zoom call — Wed, 16 Dec 2026 at 4:00 PM IST',
+    messageCount: 5,
+  };
+  const decision = decideReply({
+    message: 'Book a call for Friday at 11 am',
+    existing: existing(booking),
+    name: null,
+    bookingLink: LINK,
+    now: NOW,
+  });
+  assert.equal(decision.stage, 'Booked');
+  assert.equal(decision.intent, 'rebooked');
+  assert.equal(decision.booking?.time, '2026-12-18T05:30:00.000Z'); // Fri 18 Dec, 11:00 AM IST
+  assert.equal(decision.booking?.details, 'Call — Fri, 18 Dec 2026 at 11:00 AM IST');
+  assert.notEqual(decision.booking?.time, booking.bookingTime);
+  assert.match(decision.reply, /booking is updated/);
+});
+
 test('"I have a booking question" does not overwrite an existing booking', () => {
   const booking = {
     stage: 'Booked' as const,

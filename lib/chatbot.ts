@@ -6,7 +6,8 @@
 //   1. Is the message asking to book / schedule / reschedule?
 //        -> Stage = Booked, send a confirmation with a time and link.
 //   2. Is the lead already Booked?
-//        -> Stay Booked, remind them of the booking, answer briefly.
+//        -> Stay Booked, keep the old booking, answer the new message, and
+//           remind them of the booking time and link once.
 //   3. Did the message share a need or a budget? (see hasNeed / hasBudget)
 //        -> Stage = Engaged, ask them to book a call.
 //   4. Otherwise
@@ -328,16 +329,45 @@ export function decideReply({ message, existing, name, bookingLink, now = new Da
     };
   }
 
-  // Rule 2: already booked. Keep the booking and stay in Booked.
+  // Rule 2: already booked and not asking for a new booking. Keep the old
+  // booking and stay in Booked. Reply to the new message, then remind them of
+  // the booking once.
   if (currentStage === 'Booked') {
     const booking = existingBookingOf(existing);
+    const budgetShared = hasBudget(text);
+    const needShared = hasNeed(text) || budgetShared;
+
+    if (needShared) {
+      if (booking) {
+        return {
+          stage: 'Booked',
+          booking,
+          intent: 'booked_followup',
+          reply:
+            `Thanks for the update. I've noted that for your team.\n` +
+            `Your booking is still: ${booking.details}.\n` +
+            `Here is your link: ${booking.link}\n` +
+            `Let me know if you need anything else for it.`,
+        };
+      }
+      return {
+        stage: 'Booked',
+        booking: null,
+        intent: 'booked_followup',
+        reply:
+          `Thanks for the update. I've noted that for your team.\n` +
+          `Your booking is still confirmed. Reply with a day and time if you need to change it.`,
+      };
+    }
+
     if (booking) {
       return {
         stage: 'Booked',
         booking,
         intent: 'booked_followup',
         reply:
-          `You're all set: ${booking.details}.\n` +
+          `Hi! Thanks for your message.\n` +
+          `Your booking is still: ${booking.details}.\n` +
           `Here is your link: ${booking.link}\n` +
           `Is there anything you'd like us to prepare before then?`,
       };
@@ -346,7 +376,9 @@ export function decideReply({ message, existing, name, bookingLink, now = new Da
       stage: 'Booked',
       booking: null,
       intent: 'booked_followup',
-      reply: 'Your booking is confirmed. Reply with a day and time if you need to change it.',
+      reply:
+        `Hi! Thanks for your message. Your booking is still confirmed. ` +
+        `Reply with a day and time if you need to change it.`,
     };
   }
 
